@@ -44,8 +44,15 @@ A full-stack web application for employee clock-in/out via PIN, manager dashboar
 git clone <your-repo-url> workclock
 cd workclock
 cp .env.example .env
-# Edit .env with your SMTP credentials and a strong SECRET_KEY
+# Edit .env with your SMTP credentials, a strong SECRET_KEY, and a strong POSTGRES_PASSWORD
 ```
+
+> **Required in production:** `SECRET_KEY` and `POSTGRES_PASSWORD` must be set to
+> non-placeholder values. With `FLASK_ENV=production` the app refuses to start if
+> `SECRET_KEY` is missing or still a known placeholder, and `docker compose` refuses
+> to start if `POSTGRES_PASSWORD` is unset. `docker compose` derives the web/scheduler
+> `DATABASE_URL` from `POSTGRES_PASSWORD`, so the database password and connection
+> string stay in sync.
 
 ### 2. Start all services
 
@@ -87,6 +94,14 @@ bash init.sh
 ---
 
 ## Default Credentials
+
+> **WARNING — local evaluation only.** The seed command creates demo accounts with
+> publicly documented credentials (manager password and employee PINs). Anyone with
+> access to this repo knows them. Never expose a seeded instance to the internet or
+> use these accounts in production. Change the manager password and employee PINs
+> immediately, or set `SEED_MANAGER_PASSWORD` before running `flask seed` to choose
+> the seeded manager password. Employee PINs are fixed in `app/seeds/__init__.py`
+> and should be changed (or the seed command skipped) for any real deployment.
 
 ### Manager Login
 | Field | Value |
@@ -136,9 +151,20 @@ workclock/
 ├── Dockerfile                   # Multi-stage Docker build
 ├── docker-compose.yml           # 4-service stack
 ├── requirements.txt             # Python dependencies
+├── LICENSE                      # MIT license
 ├── .env.example                 # Environment variable template
-└── init.sh                      # Database setup script
+├── init.sh                      # Database setup script
+└── frontend/                    # Experimental React kiosk (unused, see below)
 ```
+
+### `frontend/` — experimental, not used by the Flask app
+
+`frontend/` is an early Vite + React + TypeScript prototype of the kiosk keypad
+(`ghanta-haan-frontend`). The running application serves Jinja2 templates with
+Tailwind from the CDN; nothing in the Flask app, Dockerfile, or Docker Compose
+stack references or builds `frontend/`. It is kept for reference only and is not
+part of the supported app. You can safely ignore it (or delete it) unless you are
+working on that prototype.
 
 ---
 
@@ -146,8 +172,8 @@ workclock/
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `SECRET_KEY` | Flask secret key (use 32+ random chars) | `dev-secret-key...` |
-| `DATABASE_URL` | PostgreSQL connection string | `postgresql://workclock:...@db:5432/workclock` |
+| `SECRET_KEY` | Flask secret key (32+ random chars). Required in production; dev falls back to an insecure marked default | (none in production) |
+| `DATABASE_URL` | PostgreSQL connection string (derived from `POSTGRES_PASSWORD` in docker-compose) | `postgresql://workclock:<password>@db:5432/workclock` |
 | `REDIS_URL` | Redis connection string | `redis://redis:6379/0` |
 | `SMTP_HOST` | SMTP server hostname | `smtp.gmail.com` |
 | `SMTP_PORT` | SMTP server port | `587` |
@@ -157,7 +183,8 @@ workclock/
 | `MANAGER_EMAIL` | Fallback manager email | `manager@workclock.com` |
 | `OVERTIME_MONTHLY_THRESHOLD` | Hours before overtime kicks in | `160` |
 | `RATELIMIT_STORAGE_URI` | Rate limit backend | `redis://redis:6379/1` |
-| `POSTGRES_PASSWORD` | PostgreSQL password | `workclock_password` |
+| `POSTGRES_PASSWORD` | PostgreSQL password (required by docker-compose; no default) | (none) |
+| `SEED_MANAGER_PASSWORD` | Optional password for the manager created by `flask seed` (local/evaluation only) | `manager123` (demo) |
 
 ---
 
@@ -206,6 +233,8 @@ docker compose exec web flask run-monthly-report --year 2026 --month 1
 - **Input validation** — WTForms validators on all inputs
 - **Non-root Docker** — App runs as `workclock` user in container
 - **Protected routes** — `@login_required` + `@manager_required` on dashboard
+- **Secrets from environment** — no hardcoded production secret key or database password; production startup fails fast if `SECRET_KEY` is missing or a placeholder
+- **Seed data** — demo manager password and employee PINs are for local evaluation only; change them before exposing the app
 
 ---
 
@@ -214,10 +243,10 @@ docker compose exec web flask run-monthly-report --year 2026 --month 1
 1. Provision an Always Free compute instance (ARM or AMD)
 2. Install Docker & Docker Compose
 3. Clone the repo and configure `.env`
-4. Set `SECRET_KEY` to a strong random value
+4. Set `SECRET_KEY` to a strong random value and `POSTGRES_PASSWORD` to a strong password in `.env`
 5. Configure SMTP credentials for email notifications
 6. Run `docker compose up -d --build`
-7. Run `bash init.sh` to initialize the database
+7. Run `bash init.sh` to initialize the database (local evaluation; change seeded credentials or skip seeding in production)
 8. (Optional) Set up a reverse proxy with nginx + Let's Encrypt for HTTPS
 
 ---
@@ -233,4 +262,4 @@ docker compose exec web flask run-monthly-report --year 2026 --month 1
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Preshak Bhattarai.

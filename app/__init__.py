@@ -11,7 +11,10 @@ def create_app(config_name=None):
         config_name = os.environ.get('FLASK_ENV', 'default')
 
     app = Flask(__name__)
-    app.config.from_object(config_by_name.get(config_name, config_by_name['default']))
+    config_cls = config_by_name.get(config_name, config_by_name['default'])
+    if hasattr(config_cls, 'validate'):
+        config_cls.validate()
+    app.config.from_object(config_cls)
 
     # Set up Redis for session storage
     redis_url = app.config.get('REDIS_URL', 'redis://localhost:6379/0')

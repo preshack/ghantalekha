@@ -23,7 +23,10 @@ def register_seed_command(app):
         db.session.commit()
 
         # Create manager
+        # Demo credentials for local evaluation only. Override the password with
+        # SEED_MANAGER_PASSWORD and change it before any real deployment.
         manager_email = app.config.get('MANAGER_EMAIL', 'manager@workclock.com')
+        manager_password = app.config.get('SEED_MANAGER_PASSWORD') or 'manager123'
         manager = Employee(
             name='Admin Manager',
             email=manager_email,
@@ -31,7 +34,7 @@ def register_seed_command(app):
             hourly_rate=0,
             is_active=True,
         )
-        manager.set_password('manager123')
+        manager.set_password(manager_password)
         manager.set_pin('0000')
         db.session.add(manager)
 
@@ -95,11 +98,14 @@ def register_seed_command(app):
         click.echo('  WorkClock — Seed Data Created')
         click.echo('=' * 50)
         click.echo('')
-        click.echo('  MANAGER LOGIN:')
-        click.echo('    Email:    manager@workclock.com')
-        click.echo('    Password: manager123')
+        click.echo('  MANAGER LOGIN (local evaluation only):')
+        click.echo(f'    Email:    {manager_email}')
+        if app.config.get('SEED_MANAGER_PASSWORD'):
+            click.echo('    Password: (set via SEED_MANAGER_PASSWORD)')
+        else:
+            click.echo('    Password: manager123')
         click.echo('')
-        click.echo('  EMPLOYEE PINs:')
+        click.echo('  EMPLOYEE PINs (local evaluation only):')
         for data in employees_data:
             click.echo(f'    {data["name"]:20s} PIN: {data["pin"]}  (${data["hourly_rate"]:.2f}/hr)')
         click.echo('')

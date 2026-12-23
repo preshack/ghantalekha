@@ -11,6 +11,7 @@ services:
     env_file: .env
     environment:
       - FLASK_ENV=production
+      - "DATABASE_URL=postgresql://workclock:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/workclock"
     depends_on:
       db:
         condition: service_healthy
@@ -27,6 +28,7 @@ services:
     env_file: .env
     environment:
       - FLASK_ENV=production
+      - "DATABASE_URL=postgresql://workclock:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/workclock"
     depends_on:
       db:
         condition: service_healthy
@@ -42,7 +44,7 @@ services:
     environment:
       POSTGRES_DB: workclock
       POSTGRES_USER: workclock
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-workclock_password}
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
     volumes:
       - pgdata:/var/lib/postgresql/data
     ports:
